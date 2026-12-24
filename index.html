@@ -116,8 +116,6 @@
       display: block;
       object-fit: cover;
       object-position: 50% 30%;
-      transform: scale(1.18);
-      transform-origin: 50% 38%;
     }
 
     @keyframes pulse-glow {
@@ -310,6 +308,7 @@
       background: #fff;
     }
     .card .card-img.dark { background: #000; }
+    .card .card-img.fill { object-fit: cover; padding: 0; }
 
     /* ── ONGOING PROJECTS ── */
     .card.ongoing { cursor: default; }
@@ -370,7 +369,6 @@
   <a href="#story">Story</a>
   <a href="#research">Research</a>
   <a href="#projects">Projects</a>
-  <a href="#ongoing">Ongoing</a>
   <a href="#professional">Professional</a>
   <a href="#coursework">Technical</a>
   <a href="#publications">Publications</a>
@@ -380,7 +378,7 @@
 
 <!-- HERO -->
 <div id="hero">
-  <div class="avatar"><img src="images/profile.png" alt="Fawaz Mallick"></div>
+  <div class="avatar"><img src="images/profile_new.jpg" alt="Fawaz Mallick"></div>
   <h1>Fawaz Mallick</h1>
   <div class="edu">
     <div class="edu-row">
@@ -452,7 +450,7 @@
   <div class="card-grid three">
 
     <a class="card" href="drone.html">
-      <img class="card-img" src="images/drone_landing.gif" alt="Two joined drones landing on a moving self-balancing robot">
+      <img class="card-img fill" src="images/drone_landing.gif" alt="Two joined drones landing on a moving self-balancing robot">
       <div class="card-tag">Controls · Multi-Robot</div>
       <h3>Drone-Robot Coordination Control</h3>
       <p>Drones excel at carrying items to hard-to-reach places, and two drones joined together can carry more than one. Ground robots are great at covering long distances. This project coordinates two joined drones with a ground robot, landing the pair on the robot while it is still moving.</p>
@@ -464,6 +462,14 @@
       <div class="card-tag">Rocketry · Controls · In Progress</div>
       <h3>To The Edge Of The Sky.</h3>
       <p>Using steerable canards to keep a rocket flying straight up instead of being pushed off course by the wind. This is one small part of Carnegie Mellon Rocket Command's bigger project to reach space.</p>
+      <span class="card-arrow">Read more →</span>
+    </a>
+
+    <a class="card" href="astraplan.html">
+      <img class="card-img fill" src="images/ai_pump.jpg" alt="Drone's onboard photo of the pump station gauges">
+      <div class="card-tag">AI Agents · Drones</div>
+      <h3>Can you tell a drone what to photograph, in plain English?</h3>
+      <p>Site staff know what needs inspecting, but not how to program a drone. This project uses a small local AI agent to turn one typed sentence into a planned, flown and checked inspection photo, while fixed code keeps every step safe.</p>
       <span class="card-arrow">Read more →</span>
     </a>
 
@@ -482,21 +488,6 @@
       <p>Trying different control strategies to control a simulated inverted pendulum.</p>
       <span class="card-arrow">Read more →</span>
     </a>
-
-  </div>
-</section>
-
-<!-- ONGOING PROJECTS -->
-<section id="ongoing" class="wide">
-  <h2 class="section-title">Ongoing Projects <span class="tag">In Progress</span></h2>
-
-  <div class="card-grid three">
-
-    <div class="card ongoing">
-      <div class="card-tag">Deep Learning · Drones</div>
-      <h3>AI Based Drone Trajectory Planning</h3>
-      <p>Using a deep learning architecture to guide a drone through 3D space in real life.</p>
-    </div>
 
   </div>
 </section>

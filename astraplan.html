@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AstraPlan: Language-Guided Drone Inspection | Fawaz Mallick</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<nav class="top">
+  <a href="index.html">Fawaz Mallick</a>
+  <a class="back" href="index.html">← Back to Portfolio</a>
+</nav>
+
+<div class="container">
+
+  <div class="page-header">
+    <div class="kicker">AI Agents · Drones · CMU AI Agents for Engineers · Fall 2026</div>
+    <h1>Can you tell a drone what to photograph, in plain English?</h1>
+    <p class="subtitle">AstraPlan: a local AI agent that plans, flies and checks a drone inspection from one typed sentence.</p>
+  </div>
+
+  <div class="note">
+    A two-person course project. I designed the agent's software architecture and how the pieces connect, led the
+    literature review, and prepared the final presentation and report. My teammate built the simulation, planner and
+    flight controller. We tested and debugged together.
+  </div>
+
+  <section>
+    <h2>The problem: site staff know what to inspect, not how to program a flight.</h2>
+    <p>
+      At utility yards and warehouses, someone often needs a photo of a gauge panel or a shelf label. Today that means a
+      trained pilot, or someone writing a list of waypoints by hand. Our goal: type "Photograph the pump station." and get a
+      checked photo back.
+    </p>
+    <p>
+      The catch: language models make mistakes, and a mistake that reaches the drone can crash it. So the AI may suggest
+      actions, but it must never be the reason something unsafe happens.
+    </p>
+  </section>
+
+  <section>
+    <h2>The pieces: the model proposes, the code decides.</h2>
+    <div class="figs one">
+      <figure>
+        <img src="images/ai_system_flow.png" alt="AstraPlan system flow from request to verified photo">
+        <figcaption><span class="figlabel">Figure 1.</span> From request to checked photo. Only the language model (orange) is unpredictable. Every other box is fixed code. The dashed boxes are the two safe exits: no flight if the request is unclear, and hover-then-land if something blocks the way.</figcaption>
+      </figure>
+    </div>
+
+    <div class="fig-block">
+      <div class="cards2">
+        <div class="box">
+          <h4>The model can</h4>
+          <ul>
+            <li>Choose the next tool, from the one it is offered at each step.</li>
+            <li>Pass names it was given: a place, a plan, a flight.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h4>The model cannot</h4>
+          <ul>
+            <li>Send coordinates.</li>
+            <li>Set speed or altitude.</li>
+            <li>Write code or send motor commands.</li>
+          </ul>
+        </div>
+      </div>
+      <p style="margin-top:8px;"><span class="figlabel">Figure 2.</span> What the AI is and is not allowed to do. A small Llama 3.2 (3B) model runs locally on a laptop. Fixed code checks every tool call before anything happens.</p>
+    </div>
+
+    <div class="fig-block">
+      <div class="flow">
+        <div class="step"><b>Operator</b><span>"Please capture an image at the south inspection point."</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Model proposes</b><span>a destination, but keeps the words "capture image at"</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Code checks</b><span>that text matches no registered place</span></div>
+        <div class="arrow">→</div>
+        <div class="step dark"><b>Refused</b><span>no flight starts</span></div>
+      </div>
+      <p style="margin-top:8px;"><span class="figlabel">Figure 3.</span> A model mistake caught before takeoff. When the model gets it wrong, the drone stays on the ground.</p>
+    </div>
+
+    <div class="figs two" style="align-items:center;">
+      <figure>
+        <img src="images/ai_astar.png" alt="A* route detouring around the storage shed">
+        <figcaption><span class="figlabel">Figure 4.</span> The planner finds the path. A straight line (dashed) would hit the shed, so the A* planner goes around it with a safety margin. The camera then faces the gauges.</figcaption>
+      </figure>
+      <div>
+        <ul class="plain">
+          <li><strong>Planner:</strong> A* search on a map of the site, with every obstacle padded for the drone's size.</li>
+          <li><strong>Flight:</strong> PX4 flies an X500 quadrotor in the Gazebo simulator.</li>
+          <li><strong>Depth guard:</strong> the depth camera stops the drone if something not on the map is in the way.</li>
+          <li><strong>Evaluator:</strong> a separate checker decides pass or fail. The agent cannot change its verdict.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Results: two checked inspection flights, and every mistake failed safe.</h2>
+    <div class="figs two">
+      <figure>
+        <img src="images/ai_pump.jpg" alt="Onboard photo of the pump station gauges">
+        <figcaption><span class="figlabel">Figure 5.</span> "Photograph the pump station." Arrived within 0.118 m, gauges fully in frame, zero contacts, landed.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/ai_rack.jpg" alt="Onboard photo of the Rack B label">
+        <figcaption><span class="figlabel">Figure 6.</span> "Get me a photo of Rack B's inspection label." Same pipeline in a warehouse. Arrived within 0.134 m, zero contacts, landed.</figcaption>
+      </figure>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="num">0</div><div class="lbl">contacts in any live flight</div></div>
+      <div class="metric"><div class="num">17 / 17</div><div class="lbl">development requests correct</div></div>
+      <div class="metric"><div class="num">15 / 17</div><div class="lbl">new, unseen requests correct (both misses refused before takeoff)</div></div>
+    </div>
+    <p>
+      When we moved an obstacle into the route without updating the map, the depth guard made the drone hover, land and switch
+      off safely.
+    </p>
+    <h3>What we learned</h3>
+    <p>
+      A simple name-matching method with no AI also scored 17/17 on both sets. So the safety design works, but a 3B model is too
+      small to show what the AI adds. The next step is a stronger model, tested on free-form requests that name matching cannot handle.
+    </p>
+  </section>
+
+  <section class="refs">
+    <h2>References</h2>
+    <ol>
+      <li>S. Vemprala, R. Bonatti, A. Bucker, A. Kapoor, "ChatGPT for Robotics: Design Principles and Model Abilities," arXiv:2306.17582, 2023.</li>
+      <li>G. Chen, X. Yu, N. Ling, L. Zhong, "TypeFly: Flying Drones with Large Language Model," arXiv:2312.14950, 2023.</li>
+      <li>S. Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models," ICLR, 2023.</li>
+      <li>P. E. Hart, N. J. Nilsson, B. Raphael, "A Formal Basis for the Heuristic Determination of Minimum Cost Paths," <em>IEEE Trans. Systems Science and Cybernetics</em>, 4(2), 1968.</li>
+    </ol>
+  </section>
+
+</div>
+
+<footer>
+  <p>&copy; 2026 Fawaz Mallick. All rights reserved.</p>
+  <p style="margin-top:10px;"><a href="mailto:fawazmallick9@gmail.com">fawazmallick9@gmail.com</a> · <a href="https://www.linkedin.com/in/fawaz-mallick/" target="_blank">LinkedIn</a></p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Drone-Robot Coordination Control | Fawaz Mallick</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<nav class="top">
+  <a href="index.html">Fawaz Mallick</a>
+  <a class="back" href="index.html">← Back to Portfolio</a>
+</nav>
+
+<div class="container">
+
+  <div class="page-header">
+    <div class="kicker">Controls · Multi-Robot · CMU 24-774 ACSI · Fall 2026</div>
+    <h1>Drone-Robot Coordination Control</h1>
+    <p class="subtitle">Two drones joined into one vehicle, landing on a ground robot while it drives.</p>
+  </div>
+
+  <div class="note">
+    This was a team of five, advised by Prof. Mark Bedillion. I worked on the controller: I wrote the custom onboard
+    controller firmware, proposed the centre-of-mass transform and the shared height filter (built by Wenzhen Zhang and
+    Hardik Choudhary), wrote the flight-test and logging script, and did much of the flight testing, data analysis and
+    hardware debugging.
+  </div>
+
+  <section>
+    <h2>Passing loads between drones and ground robots starts with landing on a moving robot.</h2>
+    <p>
+      Drones are good at reaching hard-to-reach places, and two drones joined together can lift more than one. Ground robots
+      are good at covering long distances. We joined two Crazyflie drones with a 3D-printed link and had the pair follow an
+      ELEGOO Tumbller self-balancing robot, then land on its deck while it was still driving. The deck is only 10.2 cm long
+      in the direction of travel.
+    </p>
+    <div class="figs two">
+      <figure>
+        <img src="images/drone_pair.jpg" alt="Two Crazyflie drones joined by a 3D-printed truss">
+        <figcaption><strong>The pair:</strong> two Crazyflies held 14 cm apart by a 3D-printed truss.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/drone_system.png" alt="System overview: Lighthouse, drone pair, tracker, Tumbller and one PC">
+        <figcaption><strong>The setup:</strong> Lighthouse stations give each vehicle its position, and one PC coordinates all of them.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Two drones on one frame fought each other until both steered the same point.</h2>
+    <p>
+      Each drone runs its own controller and only knows about its own motors. In the first flights, each one tried to move
+      its own centre to the target, so the pair drifted up to 2 m and lasted only a few seconds. The fix: shift each drone's
+      position estimate 7 cm to the pair's centre of mass, and replace the two onboard height integrators with one shared
+      integrator on the PC.
+    </p>
+    <div class="figs one">
+      <figure>
+        <img src="images/drone_control.png" alt="Control structure: four PID loops per drone with a shared centre of mass">
+        <figcaption><strong>The controller:</strong> four PID loops per drone, both steering the pair's centre of mass, with one height correction from the PC.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>The mission plan aims where the robot will be, not where it is now.</h2>
+    <p>
+      The flight runs in four steps: take off, approach, follow, land. Each move is a smooth minimum-jerk path, and it targets
+      where the Tumbller will be along its track. Aiming further ahead cut the average lag behind the robot from 5.9 cm to 2.4 cm.
+    </p>
+    <div class="figs two">
+      <figure>
+        <img src="images/drone_fsm.png" alt="Flight state machine: takeoff, approach, follow, land">
+        <figcaption><strong>The mission steps,</strong> with safety checks that can trigger a landing at any time.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/drone_t22.png" alt="Flight t22: along-track position and height of the pair and Tumbller">
+        <figcaption><strong>One full flight:</strong> the pair waits, catches up, follows and lands 0.4 cm from the deck centre.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>The pair landed on the moving robot in 11 of 16 flights.</h2>
+    <div class="metrics">
+      <div class="metric"><div class="num">11 / 16</div><div class="lbl">landings on the moving robot</div></div>
+      <div class="metric"><div class="num">2.2 cm</div><div class="lbl">RMS landing error along the track</div></div>
+      <div class="metric"><div class="num">0.13 m/s</div><div class="lbl">fastest robot speed landed on</div></div>
+    </div>
+    <div class="figs two">
+      <figure>
+        <img src="images/drone_landing.gif" alt="The drone pair landing on the moving Tumbller">
+        <figcaption><strong>A landing on the moving Tumbller.</strong></figcaption>
+      </figure>
+      <figure>
+        <img src="images/drone_landing_error.png" alt="Along-track landing error for all 11 landings">
+        <figcaption><strong>Landing error for all 11 landings:</strong> 10 within the ±3 cm target, all on the deck.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Spare thrust was the real limit, not the controller gains.</h2>
+    <p>
+      The pair needs about 69% of full power just to hover. On the first test day every flight pushed a motor to its limit.
+      Charged batteries and the shared height integrator kept the motors below the limit for most of the final day, but with little margin.
+      Next steps: test in wind, follow curved paths, and free up thrust for carrying a load.
+    </p>
+    <div class="figs one">
+      <figure class="narrow">
+        <img src="images/drone_motor.png" alt="Highest motor command in each flight on Dec 5 and Dec 6">
+        <figcaption><strong>Highest motor command in each flight:</strong> every Dec 5 flight hit the limit; from flight t9 on Dec 6, none did.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="refs">
+    <h2>References</h2>
+    <ol>
+      <li>M. Beul et al., "Team NimbRo at MBZIRC 2017: Fast landing on a moving target and treasure hunting with a team of MAVs," <em>Journal of Field Robotics</em>, vol. 36, no. 1, pp. 204–229, 2019.</li>
+      <li>D. Mellinger, M. Shomin, N. Michael, and V. Kumar, "Cooperative grasping and transport using multiple quadrotors," in <em>Distributed Autonomous Robotic Systems</em>, Springer, 2012, pp. 545–558.</li>
+      <li>D. Saldaña, B. Gabrich, G. Li, M. Yim, and V. Kumar, "ModQuad: The flying modular structure that self-assembles in midair," in <em>Proc. IEEE ICRA</em>, 2018.</li>
+      <li>M. W. Mueller, M. Hehn, and R. D'Andrea, "A computationally efficient motion primitive for quadrocopter trajectory generation," <em>IEEE Transactions on Robotics</em>, vol. 31, no. 6, pp. 1294–1310, 2015.</li>
+    </ol>
+  </section>
+
+</div>
+
+<footer>
+  <p>&copy; 2026 Fawaz Mallick. All rights reserved.</p>
+  <p style="margin-top:10px;"><a href="mailto:fawazmallick9@gmail.com">fawazmallick9@gmail.com</a> · <a href="https://www.linkedin.com/in/fawaz-mallick/" target="_blank">LinkedIn</a></p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>To The Edge Of The Sky | Fawaz Mallick</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<nav class="top">
+  <a href="index.html">Fawaz Mallick</a>
+  <a class="back" href="index.html">← Back to Portfolio</a>
+</nav>
+
+<div class="container">
+
+  <div class="page-header">
+    <div class="kicker">Rocketry · Controls · Carnegie Mellon Rocket Command · 2026–27 (In Progress)</div>
+    <h1>To The Edge Of The Sky.</h1>
+    <p class="subtitle">Steerable canards that keep a rocket flying straight up, for Project Barracuda.</p>
+  </div>
+
+  <div class="note">
+    Barracuda is a team project in Carnegie Mellon Rocket Command and Year 1 of the club's plan to reach space. I work on the
+    controls: the rocket model, the controller design, the simulation and the flight controller code. Launch is planned for March 2027.
+  </div>
+
+  <section>
+    <h2>Wind tips a normal rocket off vertical, so we add steerable fins near the nose.</h2>
+    <p>
+      A passively stable rocket turns into a crosswind and flies off at an angle. Barracuda has four servo-driven canards near
+      the nose to correct this. Its tail fins sit on a spin can that rotates freely on bearings, so they don't cancel out what
+      the canards do.
+    </p>
+    <div class="figs one">
+      <figure>
+        <img src="images/rocket_cad_side.png" alt="Side view of the Barracuda rocket CAD model">
+        <figcaption><strong>Barracuda:</strong> a 4 in diameter, roughly 1.85 m rocket.</figcaption>
+      </figure>
+    </div>
+    <div class="figs two">
+      <figure>
+        <img style="height:340px;object-fit:contain" src="images/rocket_canard_bay.png" alt="Canard bay with four servos">
+        <figcaption><strong>Canard bay:</strong> one servo per canard.</figcaption>
+      </figure>
+      <figure>
+        <img style="height:340px;object-fit:contain" src="images/rocket_spincan.png" alt="Cutaway of the spin can at the tail">
+        <figcaption><strong>Spin can:</strong> the tail fins spin freely around the rocket.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Four canards are enough to control roll, pitch and yaw.</h2>
+    <p>
+      One opposite pair of canards steers pitch, the other steers yaw, and turning all four together rolls the rocket. I built the rocket's
+      state-space model following Youds (2023), with its coefficients computed from our OpenRocket flight simulation.
+    </p>
+    <div class="figs two">
+      <figure>
+        <img style="height:340px;object-fit:contain" src="images/rocket_pitch_canards.png" alt="Pitch and yaw canard configuration">
+        <figcaption><strong>Pitch and yaw:</strong> forces from one canard pair, side view (Youds, 2023).</figcaption>
+      </figure>
+      <figure>
+        <img style="height:340px;object-fit:contain" src="images/rocket_roll_canards.png" alt="Roll canard configuration">
+        <figcaption><strong>Roll:</strong> all four canards, cross-section view (Youds, 2023).</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>The canards get stronger as the rocket speeds up, so the controller changes with speed.</h2>
+    <p>
+      A Python pipeline reads the OpenRocket flight, computes the model at seven speeds, and designs an LQR controller for each.
+      The controller switches on above 30 m/s, just after the rocket leaves the launch rail.
+    </p>
+    <div class="metrics">
+      <div class="metric"><div class="num">7</div><div class="lbl">LQR controllers, one per speed</div></div>
+      <div class="metric"><div class="num">30–120 m/s</div><div class="lbl">speed range covered</div></div>
+      <div class="metric"><div class="num">~6.5 s</div><div class="lbl">of controlled flight</div></div>
+    </div>
+    <div class="figs one">
+      <figure class="narrow">
+        <img src="images/rocket_openrocket.png" alt="OpenRocket simulation of altitude, velocity and acceleration">
+        <figcaption><strong>The OpenRocket flight simulation</strong> the model is built from.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>The first canards were too small to fight the wind, so we made them 2.5 times bigger.</h2>
+    <p>
+      To hold the rocket vertical in a steady 2 m/s crosswind, the original 1 in² canards would have needed deflections well past
+      the point where they stall. The new 2.5 in² canards need far less.
+    </p>
+    <table>
+      <tr><th>Speed</th><th>1 in² canards</th><th>2.5 in² canards</th></tr>
+      <tr><td>30 m/s</td><td>54°</td><td>23°</td></tr>
+      <tr><td>60 m/s</td><td>27°</td><td>11°</td></tr>
+      <tr><td>90 m/s</td><td>18°</td><td>8°</td></tr>
+      <tr><td>120 m/s</td><td>13°</td><td>6°</td></tr>
+    </table>
+    <p>
+      Next: simulate the new design in wind, update the flight code, check each servo's direction on the bench, and fly.
+    </p>
+  </section>
+
+  <section class="refs">
+    <h2>References</h2>
+    <ol>
+      <li>T. Youds, "Development of an active control system for a canard controlled sounding rocket," School of Mechanical Engineering, University of Leeds, May 2023.</li>
+      <li>S. Niskanen, "OpenRocket technical documentation," v13.05, 2013.</li>
+    </ol>
+  </section>
+
+</div>
+
+<footer>
+  <p>&copy; 2026 Fawaz Mallick. All rights reserved.</p>
+  <p style="margin-top:10px;"><a href="mailto:fawazmallick9@gmail.com">fawazmallick9@gmail.com</a> · <a href="https://www.linkedin.com/in/fawaz-mallick/" target="_blank">LinkedIn</a></p>
+</footer>
+
+</body>
+</html>

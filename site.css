@@ -180,3 +180,18 @@ figure.small img { max-width: 620px; margin: 0 auto; }
 .states .st.dark b, .states .st.dark span { color: #fff; }
 .states .st b + span { margin-top: 4px; }
 @media (max-width: 720px) { .states.six { grid-template-columns: 1fr; } }
+.code { background: #111; color: #f5efe0; font-family: Consolas, 'Courier New', monospace; font-size: 0.8rem; line-height: 1.6; padding: 12px 14px; border-radius: 6px; white-space: pre; overflow-x: auto; margin: 6px 0; }
+.cols3 { display: grid; grid-template-columns: 1.1fr 1fr 1.1fr; gap: 14px; }
+.cols3 .col h5, .cols2 .col h5 { font-size: 0.78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.cols3 .col ol, .cols2 .col ol, .cols2 .col ul { margin-left: 18px; }
+.cols3 .col li, .cols2 .col li { font-size: 0.9rem; color: var(--text-dim); margin-bottom: 4px; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.states.four { grid-template-columns: 1fr 18px 1fr 18px 1fr 18px 1fr; }
+.states.three { grid-template-columns: 1fr 22px 1fr 22px 1fr; }
+.states .st.wide span { text-align: left; }
+.states.four .st, .states.three .st { min-height: 0; }
+.rowlabel { font-size: 0.78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 4px 0 8px; }
+.rowlabel + .states { margin-bottom: 16px; }
+.st .mono { font-family: Consolas, 'Courier New', monospace; font-size: 0.76rem; }
+.fb { font-size: 0.85rem; color: var(--text-dim); margin-top: 12px; }
+@media (max-width: 720px) { .cols3, .cols2, .states.four, .states.three { grid-template-columns: 1fr; } }

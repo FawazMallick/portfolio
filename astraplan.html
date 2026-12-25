@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>AstraPlan: Language-Guided Drone Inspection | Fawaz Mallick</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=20261225b">
+  <link rel="stylesheet" href="site.css?v=20261225c">
 </head>
 <body>
 
@@ -46,31 +46,79 @@
       <h3>1. System Overview</h3>
       <p>Only the language model is unpredictable. Every other box is fixed code. If a request is unclear, no flight starts.</p>
       <div class="figs one"><figure>
-        <img src="images/slides/a_flow.png" alt="From request to verified photo">
+        <img src="images/ai_system_flow.png" alt="From request to verified photo">
         <figcaption><span class="figlabel">Figure 1.</span> From request to verified photo.</figcaption>
       </figure></div>
     </div>
+
     <div class="subsec">
       <h3>2. The Model Proposes, the Code Decides</h3>
-      <p>A small Llama 3.2 (3B) model runs on a laptop. It can only pick tools and pass names it was given. Fixed code checks every call.</p>
-      <div class="figs stack">
-        <figure>
-          <img src="images/slides/a_rules.png" alt="What the model can and cannot do">
-          <figcaption><span class="figlabel">Figure 2.</span> What the model can and cannot do.</figcaption>
-        </figure>
-        <figure>
-          <img src="images/slides/a_prompt.png" alt="Accepted and refused proposal examples">
-          <figcaption><span class="figlabel">Figure 3.</span> One accepted request, and one mistake refused before takeoff.</figcaption>
-        </figure>
+      <p>A small Llama 3.2 (3B) model runs on a laptop. Fixed code checks every tool call before anything happens.</p>
+      <div class="subsub">
+        <h4>1. What the Model Can Do</h4>
+        <div class="hl">
+          <div class="pv">
+            <div class="side sol">
+              <h5>The model can</h5>
+              <ul>
+                <li>Choose the next tool, from the one offered at each step.</li>
+                <li>Pass IDs: a viewpoint, a plan, an execution.</li>
+              </ul>
+            </div>
+            <div class="arr"></div>
+            <div class="side">
+              <h5>The model cannot</h5>
+              <ul>
+                <li>Send coordinates.</li>
+                <li>Set speed or altitude.</li>
+                <li>Send code or autopilot commands.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="subsub">
+        <h4>2. Prompt → Proposal → Verification</h4>
+        <div class="hl">
+          <div class="rowlabel">Accepted proposal</div>
+          <div class="states four">
+            <div class="st wide"><b>Operator prompt</b><span>"Photograph the pump station."</span></div>
+            <div class="ar">→</div>
+            <div class="st wide"><b>Model proposes a tool call</b><span class="mono">resolve_destination("photograph the pump station")</span></div>
+            <div class="ar">→</div>
+            <div class="st wide"><b>Application verifies</b><span>Right tool, valid arguments, and "pump station" is a registered name.</span></div>
+            <div class="ar">→</div>
+            <div class="st dark"><b>Accepted</b><span>Next call: plan a route to the pump station.</span></div>
+          </div>
+          <div class="rowlabel">Refused proposal</div>
+          <div class="states four">
+            <div class="st wide"><b>Operator prompt</b><span>"Please capture an image at the south inspection point."</span></div>
+            <div class="ar">→</div>
+            <div class="st wide"><b>Model proposes a tool call</b><span>but its destination kept the words "capture image at".</span></div>
+            <div class="ar">→</div>
+            <div class="st wide"><b>Application verifies</b><span>That text matches no registered viewpoint.</span></div>
+            <div class="ar">→</div>
+            <div class="st dark"><b>Refused</b><span>No flight starts.</span></div>
+          </div>
+        </div>
       </div>
     </div>
+
     <div class="subsec">
       <h3>3. Path Planning</h3>
       <p>An A* planner finds a safe route on the site map. A depth camera stops the drone if something not on the map is in the way.</p>
-      <div class="figs one"><figure>
-        <img src="images/slides/a_astar.png" alt="A* route around the storage shed">
-        <figcaption><span class="figlabel">Figure 4.</span> A* finds the path.</figcaption>
-      </figure></div>
+      <div class="la">
+        <figure>
+          <img src="images/ai_astar.png" alt="A* route detouring around the storage shed">
+          <figcaption><span class="figlabel">Figure 2.</span> A* finds the path.</figcaption>
+        </figure>
+        <div class="pts">
+          <div class="row"><b>Straight line hits the shed</b><span>the dashed line goes right through the storage shed</span></div>
+          <div class="row"><b>A* detours south</b><span>it goes around the shed with a safety margin</span></div>
+          <div class="row"><b>Camera faces the gauges</b><span>each viewpoint stores a position and a heading</span></div>
+          <div class="row"><b>Grey dots</b><span>the other registered viewpoints</span></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -78,29 +126,71 @@
     <h2>Results</h2>
     <div class="subsec">
       <h3>1. Inspection Flights</h3>
-      <p>Two full flights in the Gazebo simulator, in two different sites. Both landed with zero contacts and the target fully in frame.</p>
-      <div class="figs stack">
-        <figure>
-          <img src="images/slides/a_pump.png" alt="Pump station inspection result">
-          <figcaption><span class="figlabel">Figure 5.</span> "Photograph the pump station."</figcaption>
-        </figure>
-        <figure>
-          <img src="images/slides/a_rack.png" alt="Rack B label inspection result">
-          <figcaption><span class="figlabel">Figure 6.</span> "Get me a photo of Rack B's inspection label."</figcaption>
-        </figure>
+      <p>Two full flights in the Gazebo simulator, at two different sites, with the same pipeline.</p>
+      <div class="subsub">
+        <h4>1. Utility Yard</h4>
+        <div class="la">
+          <figure>
+            <img src="images/ai_pump.jpg" alt="Onboard photo of the pump station gauges">
+            <figcaption><span class="figlabel">Figure 3.</span> "Photograph the pump station."</figcaption>
+          </figure>
+          <div class="pts">
+            <div class="row"><b>0.118 m · 3.2°</b><span>arrival position and heading error</span></div>
+            <div class="row"><b>0.653 m</b><span>closest rotor approach to any structure</span></div>
+            <div class="row"><b>0 contacts</b><span>across five physical structures</span></div>
+            <div class="row"><b>5 / 5 in frame</b><span>gauge points inside a 5% image margin</span></div>
+            <div class="row"><b>Landed, disarmed</b><span>evaluator: passed</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="subsub">
+        <h4>2. Warehouse</h4>
+        <div class="la">
+          <figure>
+            <img src="images/ai_rack.jpg" alt="Onboard photo of the Rack B label">
+            <figcaption><span class="figlabel">Figure 4.</span> "Get me a photo of Rack B's inspection label."</figcaption>
+          </figure>
+          <div class="pts">
+            <div class="row"><b>0.134 m · 5.6°</b><span>arrival position and heading error</span></div>
+            <div class="row"><b>0.733 m</b><span>closest rotor approach to any structure</span></div>
+            <div class="row"><b>0 contacts</b><span>racks, storage and walls</span></div>
+            <div class="row"><b>5 / 5 in frame</b><span>label corners and centre</span></div>
+            <div class="row"><b>Landed, disarmed</b><span>evaluator: passed</span></div>
+          </div>
+        </div>
       </div>
     </div>
+
     <div class="subsec">
       <h3>2. Language Evaluation</h3>
       <p>
-        The agent picked the right place for 17/17 development requests and 15/17 new ones. Both misses were refused before takeoff.
-        A simple name-matching method also scored 17/17, so a 3B model is too small to show what the AI adds. Next: a stronger model,
-        tested on free-form requests.
+        We wrote 34 test requests in advance. 17 were used while building the agent (development). 17 were new wordings kept
+        aside until the end (held-out).
       </p>
-      <div class="figs one"><figure>
-        <img src="images/slides/a_lang.png" alt="Language evaluation results">
-        <figcaption><span class="figlabel">Figure 7.</span> Did the agent pick the right destination?</figcaption>
-      </figure></div>
+      <div class="hl">
+        <div class="cols2">
+          <div class="box" style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px 18px;">
+            <h5 style="font-size:0.95rem;margin-bottom:2px;">Llama 3.2 3B (our agent)</h5>
+            <p class="fb" style="margin-top:0;">Reads the request and proposes the destination.</p>
+            <div class="metrics"><div class="metric"><div class="num">17 / 17</div><div class="lbl">development</div></div><div class="metric"><div class="num">15 / 17</div><div class="lbl">held-out</div></div></div>
+            <p class="fb">Both misses were refused before takeoff.</p>
+          </div>
+          <div class="box" style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px 18px;">
+            <h5 style="font-size:0.95rem;margin-bottom:2px;">Name matching (no AI)</h5>
+            <p class="fb" style="margin-top:0;">Looks the request's words up in our list of place names.</p>
+            <div class="metrics"><div class="metric"><div class="num">17 / 17</div><div class="lbl">development</div></div><div class="metric"><div class="num">17 / 17</div><div class="lbl">held-out</div></div></div>
+            <p class="fb">Baseline for comparison.</p>
+          </div>
+        </div>
+      </div>
+      <div class="subsub">
+        <h4>1. Limitation</h4>
+        <p>
+          A 3B model is too small to show the AI's real value. Name matching only works when the operator uses the exact registered
+          wording, which gets impractical as the number of places and tools grows. Next: a more capable model, tested on free-form
+          requests.
+        </p>
+      </div>
     </div>
   </section>
 

@@ -173,3 +173,10 @@ section > .figs:first-child { margin-top: 0; }
 .pair-row img { height: 260px; width: auto; max-width: 100%; object-fit: cover; border: 1px solid var(--border); border-radius: 6px; }
 figure.small img { max-width: 620px; margin: 0 auto; }
 @media (max-width: 720px) { .pv, .la, .hw { grid-template-columns: 1fr; } .pv .arr { transform: rotate(90deg); } .states { grid-template-columns: 1fr; } .states .ar { transform: rotate(90deg); } .pair-row { flex-direction: column; } .pair-row img { height: auto; width: 100%; } .casc .row { grid-template-columns: 1fr; } }
+.states.six { grid-template-columns: 1fr 18px 1fr 18px 1fr 18px 1fr 18px 1fr 18px 1fr; }
+.states .st span { display: block; font-size: 0.8rem; color: var(--text-dim); line-height: 1.4; margin-top: 4px; }
+.states.six .st { text-align: center; min-height: 96px; padding: 12px 8px; }
+.states .st.dark { background: #111; border-color: #111; }
+.states .st.dark b, .states .st.dark span { color: #fff; }
+.states .st b + span { margin-top: 4px; }
+@media (max-width: 720px) { .states.six { grid-template-columns: 1fr; } }

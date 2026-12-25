@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Drone-Robot Coordination Control | Fawaz Mallick</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=20261225a">
+  <link rel="stylesheet" href="site.css?v=20261225b">
 </head>
 <body>
 
@@ -40,12 +40,21 @@
       Drones can reach hard places, and two drones together can carry more than one. Ground robots can travel far.
       To combine them, a drone has to land on a robot while it moves.
     </p>
-    <div class="figs one">
+    <div class="figs three">
       <figure>
-        <img src="images/slides/d_overall.png" alt="Drive, track and land: the three steps of the task">
-        <figcaption><span class="figlabel">Figure 1.</span> The overall idea.</figcaption>
+        <img style="background:#ececec" src="images/dr_problem_drive.png" alt="Step 1: the Tumbller drives along its path">
+        <figcaption><strong>1. Drive.</strong> The Tumbller follows its fixed path.</figcaption>
+      </figure>
+      <figure>
+        <img style="background:#ececec" src="images/dr_problem_track.png" alt="Step 2: the joined drones match the Tumbller's speed from above">
+        <figcaption><strong>2. Track.</strong> The joined pair matches the Tumbller's speed from above.</figcaption>
+      </figure>
+      <figure>
+        <img style="background:#ececec" src="images/dr_problem_land.png" alt="Step 3: the pair lands on the Tumbller">
+        <figcaption><strong>3. Land.</strong> After some time, the pair lands on the Tumbller at a new spot on its path.</figcaption>
       </figure>
     </div>
+    <p style="margin-top:10px;"><span class="figlabel">Figure 1.</span> The overall idea.</p>
   </section>
 
   <section>
@@ -128,7 +137,7 @@
         <div class="hl">
           <div class="pv">
             <div class="side">
-              <h5>⚠ Problem</h5>
+              <h5>Problem</h5>
               <ul>
                 <li>The system doesn't struggle with just thrust control.</li>
                 <li>Turn on the position PID, and the drones fight.</li>
@@ -136,7 +145,7 @@
             </div>
             <div class="arr">➜</div>
             <div class="side sol">
-              <h5>✔ Solution</h5>
+              <h5>Solution</h5>
               <ul>
                 <li>Apply a transformation matrix to the Kalman filter state estimate.</li>
                 <li>Now each drone thinks its position is at the centre of mass.</li>
@@ -152,7 +161,7 @@
         <div class="hl">
           <div class="pv">
             <div class="side">
-              <h5>⚠ Problem</h5>
+              <h5>Problem</h5>
               <ul>
                 <li>Even with the transformation matrix, each drone slightly disagrees on its height.</li>
                 <li>That means uneven thrust within the system.</li>
@@ -160,7 +169,7 @@
             </div>
             <div class="arr">➜</div>
             <div class="side sol">
-              <h5>✔ Solution</h5>
+              <h5>Solution</h5>
               <ul>
                 <li><strong>Average:</strong> the PC averages the two drones' heights.</li>
                 <li><strong>Dead band:</strong> no correction within ±0.5 cm of the reference.</li>
@@ -198,13 +207,13 @@
         <div class="hl">
           <div class="idea"><b>Main idea: divide and conquer.</b>Divide the entire task into smaller, finite tasks.</div>
           <div class="states">
-            <div class="st"><div class="n">01</div><div class="ic">↗</div><b>Takeoff</b></div>
+            <div class="st"><div class="n">01</div><b>Takeoff</b></div>
             <div class="ar">→</div>
-            <div class="st"><div class="n">02</div><div class="ic">➤</div><b>Approach</b></div>
+            <div class="st"><div class="n">02</div><b>Approach</b></div>
             <div class="ar">→</div>
-            <div class="st"><div class="n">03</div><div class="ic">◎</div><b>Follow</b></div>
+            <div class="st"><div class="n">03</div><b>Follow</b></div>
             <div class="ar">→</div>
-            <div class="st"><div class="n">04</div><div class="ic">↘</div><b>Land</b></div>
+            <div class="st"><div class="n">04</div><b>Land</b></div>
           </div>
         </div>
       </div>
@@ -214,13 +223,13 @@
         <div class="hl">
           <div class="cards2">
             <div class="box">
-              <h4><span class="ic">ƒ</span>Minimum Jerk Trajectory</h4>
+              <h4>Minimum Jerk Trajectory</h4>
               <p>A 5th-order polynomial gives smooth acceleration and little mechanical stress:</p>
               <div class="eq">x(t) = a₀ + a₁t + a₂t² + a₃t³ + a₄t⁴ + a₅t⁵</div>
               <p>• Guarantees continuous boundary conditions.</p>
             </div>
             <div class="box">
-              <h4><span class="ic">⚡</span>Efficient Computation</h4>
+              <h4>Efficient Computation</h4>
               <div class="big"><div class="o">O(1)</div><span><strong>Real-time execution.</strong> Constant-time evaluation, with no waiting on a solver.</span></div>
               <p><strong>Key advantages:</strong></p>
               <ul>
@@ -275,11 +284,20 @@
     </div>
     <div class="subsec">
       <h3>2. Mission Sequence</h3>
-      <div class="figs one">
-        <figure>
-          <img src="images/slides/d_mission.png" alt="Mission sequence: align, take off, wait, approach, follow, land">
-          <figcaption><span class="figlabel">Figure 10.</span> The mission sequence.</figcaption>
-        </figure>
+      <div class="hl">
+        <div class="states six">
+          <div class="st"><b>Align</b><span>Tumbller turns to face its track</span></div>
+          <div class="ar">→</div>
+          <div class="st"><b>Take off</b><span>climb to 0.5 m over the start spot</span></div>
+          <div class="ar">→</div>
+          <div class="st"><b>Wait</b><span>hover in place; Tumbller starts</span></div>
+          <div class="ar">→</div>
+          <div class="st"><b>Approach</b><span>fly over the platform</span></div>
+          <div class="ar">→</div>
+          <div class="st dark"><b>Follow</b><span>track it about 0.3 m up</span></div>
+          <div class="ar">→</div>
+          <div class="st dark"><b>Land</b><span>line up, descend, cut motors</span></div>
+        </div>
       </div>
     </div>
   </section>
@@ -292,7 +310,7 @@
     <div class="figs one" style="margin-top:26px;">
       <figure>
         <img src="images/slides/d_results.png" alt="Landing distribution and key performance metrics">
-        <figcaption><span class="figlabel">Figure 11.</span> Key takeaways and results. Red dots are landings on the 10.2 × 50 cm platform.</figcaption>
+        <figcaption><span class="figlabel">Figure 10.</span> Key takeaways and results. Red dots are landings on the 10.2 × 50 cm platform.</figcaption>
       </figure>
     </div>
   </section>

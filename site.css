@@ -205,3 +205,9 @@ figure.small img { max-width: 620px; margin: 0 auto; }
 .fr .neg { font-style: normal; }
 .fn { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; font-size: 0.9em; }
 .fn span:first-child { border-bottom: 1px solid #111; padding: 0 2px; }
+.io { display: grid; grid-template-columns: 1fr 44px 1fr; align-items: stretch; }
+.io .iobox { margin: 0; height: 100%; }
+.io .iobox h5 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.io .iobox p { font-size: 0.9rem; margin-bottom: 8px; }
+.io .arr { align-self: center; justify-self: center; font-size: 1.6rem; font-weight: 700; color: #111; }
+@media (max-width: 720px) { .io { grid-template-columns: 1fr; } .io .arr { transform: rotate(90deg); } }

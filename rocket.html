@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>To The Edge Of The Sky | Fawaz Mallick</title>
+  <title>Barracuda – A Journey To Space! | Fawaz Mallick</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=20261225d">
+  <link rel="stylesheet" href="site.css?v=20261225e">
 </head>
 <body>
 
@@ -18,7 +18,7 @@
 
   <div class="page-header">
     <div class="kicker">Rocketry · Controls · Carnegie Mellon Rocket Command · 2026–27 (In Progress)</div>
-    <h1>To The Edge Of The Sky.</h1>
+    <h1>Barracuda – A Journey To Space!</h1>
     <p class="subtitle">Steerable canards that keep a rocket flying straight up, for Project Barracuda.</p>
   </div>
 
@@ -180,35 +180,30 @@
       </div>
 
       <div class="subsub">
-        <h4>1.2 The Numbers</h4>
-        <div class="cols2">
-          <div class="hl" style="margin:0;">
-            <h5 style="font-size:0.95rem;margin-bottom:6px;">1.2.1 OpenRocket</h5>
-            <p>We simulate the full flight in OpenRocket and export it as a CSV. The columns we tick:</p>
+        <h4>1.2 From OpenRocket to LQR</h4>
+        <div class="io">
+          <div class="hl iobox">
+            <h5>OpenRocket</h5>
+            <p><strong>Input:</strong> the Barracuda design and its motor.</p>
+            <p>OpenRocket simulates the full flight.</p>
+            <p><strong>Output:</strong> a CSV of the flight, with these values at every moment:</p>
             <ul class="plain">
               <li>Time and total velocity</li>
               <li>Air density and Mach number</li>
               <li>Centre of gravity and mass</li>
               <li>Roll and pitch/yaw moments of inertia</li>
             </ul>
-            <p class="fb">These change as the motor burns, so each row is the rocket at one moment of its flight.</p>
           </div>
-          <div class="hl" style="margin:0;">
-            <h5 style="font-size:0.95rem;margin-bottom:6px;">1.2.2 Custom Python Script</h5>
-            <p>The script turns that CSV into the model and the gains:</p>
-            <div class="code">read OpenRocket CSV, convert to SI units
-find the coast (after burnout, above 30 m/s)
-for v in 30, 45, ..., 120 m/s:
-    look up air density, Mach, CG, inertia at v
-    Barrowman: lift and centre of pressure
-               of nose, canards and fins
-    compute C2, Cdp, L_a, M_a, N_a
-    build A and B
-    discretise at the loop rate (100 Hz)
-    K = LQR(A, B, Q, R)
-save gains.csv  -> C files
-save coeffs.csv -> Simulink</div>
-            <p class="fb">Output: seven 4 × 6 gain matrices, one per speed, plus the coefficients for the simulation.</p>
+          <div class="arr">➜</div>
+          <div class="hl iobox">
+            <h5>Custom Python Script</h5>
+            <p><strong>Input:</strong> the flight CSV, plus the rocket's shape (nose, canards, fins).</p>
+            <p>At each of seven speeds from 30 to 120 m/s, it looks up the flight values, works out the aerodynamic coefficients, builds the A and B matrices, and solves the LQR.</p>
+            <p><strong>Output:</strong></p>
+            <ul class="plain">
+              <li>A gain table: seven 4 × 6 gain matrices, one per speed, for the C files.</li>
+              <li>The coefficients at each speed, for the Simulink model.</li>
+            </ul>
           </div>
         </div>
         <div class="figs one" style="margin-top:18px;">
@@ -270,20 +265,10 @@ save coeffs.csv -> Simulink</div>
           <li><strong>controller.h</strong> holds the constants (on above 30 m/s, ±60° canard limit), the gain table for all seven speeds, and the rocket state and output structures.</li>
           <li><strong>controller.c</strong> holds the logic: below 30 m/s the canards stay at zero; above it, the controller picks the gain set for the current speed and computes the canard angles.</li>
         </ul>
-        <div class="code">void controller_update(const State *x, float v, Output *out) {
-    if (!controller_active(v)) {     // below 30 m/s: canards at 0
-        controller_init(out);
-        return;
-    }
-    pick_gain(v);                    // gain set for this speed band
-    const float state[6] = {x->phi, x->theta, x->psi, x->p, x->q, x->r};
-    for (int j = 0; j < 4; j++) {    // each canard
-        out->u[j] = 0.0f;
-        for (int k = 0; k < 6; k++)
-            out->u[j] -= K[j][k] * state[k];   // u = -K x
-    }
-    out->active = true;
-}</div>
+        <p>
+          Every loop, the controller reads the rocket's angles, spin rates and speed. It picks the gain set for that speed,
+          multiplies the gains by the state (u = −K x), and sends one angle to each of the four canards.
+        </p>
         <p style="margin-top:14px;">
           <strong>Gain schedule.</strong> The canards get stronger as the rocket speeds up, so the gains shrink with speed. Each gain set
           covers a speed band: 30–45 m/s uses the 30 m/s set, 45–60 m/s the 45 m/s set, and so on.

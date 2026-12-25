@@ -195,3 +195,13 @@ figure.small img { max-width: 620px; margin: 0 auto; }
 .st .mono { font-family: Consolas, 'Courier New', monospace; font-size: 0.76rem; }
 .fb { font-size: 0.85rem; color: var(--text-dim); margin-top: 12px; }
 @media (max-width: 720px) { .cols3, .cols2, .states.four, .states.three { grid-template-columns: 1fr; } }
+.eqbox { text-align: center; overflow-x: auto; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; }
+.eqline { display: flex; justify-content: center; align-items: center; gap: 26px; flex-wrap: nowrap; margin: 6px 0 12px; }
+.eqline .lbl { font-weight: 700; }
+.mat { display: inline-grid; gap: 8px 16px; align-items: center; justify-items: center; padding: 6px 12px; position: relative; border-left: 2px solid #111; border-right: 2px solid #111; }
+.mat::before, .mat::after { content: ''; position: absolute; top: 0; bottom: 0; width: 7px; border-top: 2px solid #111; border-bottom: 2px solid #111; }
+.mat::before { left: 0; } .mat::after { right: 0; }
+.fr { display: inline-flex; align-items: center; gap: 2px; }
+.fr .neg { font-style: normal; }
+.fn { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; font-size: 0.9em; }
+.fn span:first-child { border-bottom: 1px solid #111; padding: 0 2px; }

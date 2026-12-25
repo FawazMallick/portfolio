@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>To The Edge Of The Sky | Fawaz Mallick</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=20261225c">
+  <link rel="stylesheet" href="site.css?v=20261225d">
 </head>
 <body>
 
@@ -121,132 +121,172 @@
 
   <section>
     <h2>Controller Design &amp; Development</h2>
-    <p>I chose LQR for this problem.</p>
+    <p>
+      The controller I chose is an LQR (linear quadratic regulator). It uses a model of the rocket to work out how much to turn
+      each canard, by balancing two costs: how far the rocket is from upright, and how hard the canards have to work.
+      Compared with a PID controller, an LQR:
+    </p>
+    <ul class="plain">
+      <li>Is designed for many inputs and many outputs, like four canards controlling six states at once.</li>
+      <li>Is robust and forgiving when the model isn't perfect.</li>
+      <li>Is easier to tune.</li>
+      <li>Builds on a mathematical model of the rocket, so the gains follow from the physics.</li>
+    </ul>
+    <p>
+      The pipeline has three pieces. A Python gain generator turns OpenRocket flight data into the rocket model and a set of LQR
+      gains. C files on the flight computer use those gains to turn the canards. A Simulink simulation tests the controller
+      before it flies. The subsections below follow that order.
+    </p>
     <div class="hl">
-      <div class="cols2">
-        <div class="col">
-          <h5>LQR vs PID</h5>
-          <p>Both are control strategies: apply a gain to an error and you get an input. PIDs are generally simpler, but:</p>
-          <ol>
-            <li><strong>LQRs are designed for MIMO systems</strong>, like four canards controlling six states.</li>
-            <li><strong>LQRs are inherently robust and forgiving.</strong></li>
-            <li><strong>They are easier to tune.</strong></li>
-            <li><strong>They rely on a mathematical model</strong> of the rocket.</li>
-          </ol>
-        </div>
-        <div class="col">
-          <h5>In Python</h5>
-          <div class="code">Q = np.diag([1e-9, 4, 4, 4, 1, 1])
-R = np.eye(4) / np.deg2rad(60)**2
-sysd = control.c2d(control.ss(A, B, C, D), 0.01)
-K, _, _ = control.dlqr(sysd.A, sysd.B, Q, R)</div>
-          <p class="fb">A few lines turn the rocket model into a set of gains.</p>
-        </div>
+      <div class="states four">
+        <div class="st"><b>OpenRocket</b><span>flight data (CSV)</span></div>
+        <div class="ar">→</div>
+        <div class="st"><b>Gain generator</b><span>Python: model + LQR gains</span></div>
+        <div class="ar">→</div>
+        <div class="st dark"><b>C files</b><span>controller on the flight computer</span></div>
+        <div class="ar">→</div>
+        <div class="st"><b>Simulation</b><span>Simulink test bench</span></div>
       </div>
     </div>
 
     <div class="subsec" style="margin-top:36px;">
       <h3>1. Rocket Modelling</h3>
-      <p>
-        The model follows Youds (2023). It links the four canard angles to the rocket's three angles and three spin rates.
-      </p>
+      <p>The model follows Youds (2023). It is a state-space model: it says how the rocket's rotation changes, given its current rotation and the canard angles.</p>
+      <div class="hl eqbox">
+        <div class="eqline"><b>ẋ = A x + B u</b><span>x = [φ θ ψ p q r]<sup>T</sup></span><span>u = [x<sub>1</sub> x<sub>2</sub> y<sub>1</sub> y<sub>2</sub>]<sup>T</sup></span></div>
+        <div class="eqline"><span class="lbl">A =</span><span class="mat" style="grid-template-columns:repeat(6,auto)"><span>0</span><span>0</span><span>0</span><span>1</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>1</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>1</span><span>0</span><span>0</span><span>0</span><span><span class="fr"><i class=neg>−</i><span class="fn"><span>C<sub>dp</sub></span><span>J<sub>R</sub></span></span></span></span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span><span class="fr"><i class=neg>−</i><span class="fn"><span>C<sub>2</sub></span><span>J<sub>L</sub></span></span></span></span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span><span class="fr"><i class=neg>−</i><span class="fn"><span>C<sub>2</sub></span><span>J<sub>L</sub></span></span></span></span></span><span class="lbl" style="margin-left:28px;">B =</span><span class="mat" style="grid-template-columns:repeat(4,auto)"><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span><span class="fr"><i class=neg>−</i><span class="fn"><span>L<sub>α</sub></span><span>J<sub>R</sub></span></span></span></span><span><span class="fr"><i class=neg>−</i><span class="fn"><span>L<sub>α</sub></span><span>J<sub>R</sub></span></span></span></span><span><span class="fr"><i class=neg>−</i><span class="fn"><span>L<sub>α</sub></span><span>J<sub>R</sub></span></span></span></span><span><span class="fr"><i class=neg>−</i><span class="fn"><span>L<sub>α</sub></span><span>J<sub>R</sub></span></span></span></span><span><span class="fr"><i class=neg>−</i><span class="fn"><span>M<sub>α</sub></span><span>J<sub>L</sub></span></span></span></span><span><span class="fr"><span class="fn"><span>M<sub>α</sub></span><span>J<sub>L</sub></span></span></span></span><span>0</span><span>0</span><span>0</span><span>0</span><span><span class="fr"><i class=neg>−</i><span class="fn"><span>N<sub>α</sub></span><span>J<sub>L</sub></span></span></span></span><span><span class="fr"><span class="fn"><span>N<sub>α</sub></span><span>J<sub>L</sub></span></span></span></span></span></div>
+      </div>
+      <p class="fb">x holds the rocket's roll, pitch and yaw angles (φ, θ, ψ) and spin rates (p, q, r). u holds the four canard angles: x₁ and x₂ are one opposite pair, y₁ and y₂ the other.</p>
+
+      <div class="subsub">
+        <h4>1.1 Matrices</h4>
+        <ul class="plain">
+          <li><strong>A matrix:</strong> how the rocket moves on its own.
+            <ul class="plain" style="margin-top:4px;">
+              <li>The top half says the angles change at the spin rates.</li>
+              <li><strong>C<sub>dp</sub></strong> is roll damping: the air slowing the roll. Only the canards count, since the spin-can fins turn freely.</li>
+              <li><strong>C<sub>2</sub></strong> is pitch and yaw damping, from the air and the motor's exhaust.</li>
+              <li><strong>J<sub>R</sub></strong> and <strong>J<sub>L</sub></strong> are the rocket's inertia in roll and in pitch/yaw.</li>
+            </ul>
+          </li>
+          <li><strong>B matrix:</strong> what the canards do.
+            <ul class="plain" style="margin-top:4px;">
+              <li><strong>L<sub>α</sub></strong> is the roll moment one canard makes per radian it turns. All four turning together roll the rocket.</li>
+              <li><strong>M<sub>α</sub></strong> and <strong>N<sub>α</sub></strong> are the pitch and yaw moments. Opposite canards turning apart tilt the nose.</li>
+            </ul>
+          </li>
+          <li>Every coefficient changes with speed and air density, so the model is rebuilt at each speed.</li>
+        </ul>
+      </div>
+
+      <div class="subsub">
+        <h4>1.2 The Numbers</h4>
+        <div class="cols2">
+          <div class="hl" style="margin:0;">
+            <h5 style="font-size:0.95rem;margin-bottom:6px;">1.2.1 OpenRocket</h5>
+            <p>We simulate the full flight in OpenRocket and export it as a CSV. The columns we tick:</p>
+            <ul class="plain">
+              <li>Time and total velocity</li>
+              <li>Air density and Mach number</li>
+              <li>Centre of gravity and mass</li>
+              <li>Roll and pitch/yaw moments of inertia</li>
+            </ul>
+            <p class="fb">These change as the motor burns, so each row is the rocket at one moment of its flight.</p>
+          </div>
+          <div class="hl" style="margin:0;">
+            <h5 style="font-size:0.95rem;margin-bottom:6px;">1.2.2 Custom Python Script</h5>
+            <p>The script turns that CSV into the model and the gains:</p>
+            <div class="code">read OpenRocket CSV, convert to SI units
+find the coast (after burnout, above 30 m/s)
+for v in 30, 45, ..., 120 m/s:
+    look up air density, Mach, CG, inertia at v
+    Barrowman: lift and centre of pressure
+               of nose, canards and fins
+    compute C2, Cdp, L_a, M_a, N_a
+    build A and B
+    discretise at the loop rate (100 Hz)
+    K = LQR(A, B, Q, R)
+save gains.csv  -> C files
+save coeffs.csv -> Simulink</div>
+            <p class="fb">Output: seven 4 × 6 gain matrices, one per speed, plus the coefficients for the simulation.</p>
+          </div>
+        </div>
+        <div class="figs one" style="margin-top:18px;">
+          <figure class="small">
+            <img src="images/rk_openrocket.png" alt="OpenRocket model of Barracuda with flight results">
+            <figcaption><span class="figlabel">Figure 8.</span> The Barracuda model in OpenRocket.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsec">
+      <h3>2. Controller Design &amp; Gain Schedule</h3>
       <div class="figs one">
-        <figure class="small">
-          <img src="images/slides/r_model.png" alt="State-space equation of the rocket">
-          <figcaption><span class="figlabel">Figure 8.</span> The state-space model: a set of equations that describes the rocket.</figcaption>
+        <figure>
+          <svg viewBox="0 0 860 250" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;border:1px solid var(--border);border-radius:6px;background:#fff;" font-family="Inter, Arial, sans-serif" font-size="14">
+            <defs><marker id="ah" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#111"/></marker></defs>
+            <g stroke="#111" stroke-width="1.6" fill="#fff">
+              <rect x="20" y="40" width="120" height="56" rx="6" fill="#111"/>
+              <rect x="190" y="40" width="130" height="56" rx="6"/>
+              <rect x="370" y="40" width="110" height="56" rx="6"/>
+              <rect x="530" y="40" width="110" height="56" rx="6"/>
+              <rect x="690" y="40" width="140" height="56" rx="6"/>
+              <rect x="370" y="150" width="110" height="46" rx="6"/>
+              <rect x="690" y="150" width="140" height="46" rx="6"/>
+            </g>
+            <g fill="#111" text-anchor="middle">
+              <text x="80" y="66" fill="#fff" font-weight="700">LQR</text><text x="80" y="84" fill="#fff" font-size="12">C files</text>
+              <text x="255" y="66" font-weight="700">Low-level PID</text><text x="255" y="84" font-size="12">per servo</text>
+              <text x="425" y="73" font-weight="700">Servos</text>
+              <text x="585" y="73" font-weight="700">Canards</text>
+              <text x="760" y="66" font-weight="700">Rocket</text><text x="760" y="84" font-size="12">attitude out</text>
+              <text x="425" y="178" font-weight="700">Servo encoder</text>
+              <text x="760" y="178" font-weight="700">State estimator</text>
+            </g>
+            <g stroke="#111" stroke-width="1.6" fill="none" marker-end="url(#ah)">
+              <line x1="140" y1="68" x2="188" y2="68"/>
+              <line x1="320" y1="68" x2="368" y2="68"/>
+              <line x1="480" y1="68" x2="528" y2="68"/>
+              <line x1="640" y1="68" x2="688" y2="68"/>
+              <polyline points="425,96 425,148"/>
+              <polyline points="370,173 255,173 255,98"/>
+              <polyline points="760,96 760,148"/>
+              <polyline points="760,196 760,225 80,225 80,98"/>
+            </g>
+            <g fill="#555" font-size="12">
+              <text x="262" y="140">servo angle</text>
+              <text x="300" y="218">angles and spin rates (φ θ ψ p q r)</text>
+            </g>
+          </svg>
+          <figcaption><span class="figlabel">Figure 9.</span> The control loops. The inner loop holds each servo at its angle; the outer loop holds the rocket upright.</figcaption>
         </figure>
       </div>
-      <div class="subsub">
-        <h4>1. What the Matrices Hold</h4>
-        <div class="hl">
-          <div class="pv">
-            <div class="side">
-              <h5>A matrix</h5>
-              <ul>
-                <li>Describes the rocket's natural motion.</li>
-                <li>Built from its aerodynamics and mass properties.</li>
-              </ul>
-            </div>
-            <div class="arr"></div>
-            <div class="side sol">
-              <h5>B matrix</h5>
-              <ul>
-                <li>Describes what the canards do.</li>
-                <li>Built from the canards' aerodynamics and the rocket's mass properties.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="subsub">
-        <h4>2. Where the Numbers Come From</h4>
-        <div class="hl">
-          <div class="states three">
-            <div class="st wide"><b>OpenRocket exports</b><span>time, total velocity, air density, centre of gravity, mass, moments of inertia</span></div>
-            <div class="ar">→</div>
-            <div class="st"><b>Youds' equations</b><span>described in the paper</span></div>
-            <div class="ar">→</div>
-            <div class="st dark"><b>Model parameters</b><span>for the entire flight</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <div class="subsec">
-      <h3>2. LQR Design</h3>
-      <p>LQR solves an optimization problem: it picks the gains that keep a cost as small as possible.</p>
-      <div class="hl">
-        <div class="cols3">
-          <div class="col">
-            <h5>LQR equation</h5>
-            <div class="eq">J = ∫₀<sup>∞</sup> (xᵀQx + uᵀRu) dt</div>
-            <p class="fb">Q and R are diagonal: one cost per state, one per canard.</p>
-          </div>
-          <div class="col">
-            <h5>Explanation</h5>
-            <ol>
-              <li>x is the state vector.</li>
-              <li>u is the input.</li>
-              <li>Q and R are costs that you decide.</li>
-              <li>It gives back a set of gains.</li>
-            </ol>
-          </div>
-          <div class="col">
-            <h5>Our choices</h5>
-            <ul class="plain" style="margin-left:18px;">
-              <li>Q almost ignores the roll angle and works on everything else.</li>
-              <li>R is set by the servos' 60° travel limit.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="subsec">
-      <h3>3. Controller Code &amp; Gain Schedule</h3>
       <div class="subsub">
-        <h4>1. Cascaded Control</h4>
-        <div class="hl">
-          <div class="states six" style="grid-template-columns: 1fr 18px 1fr 18px 1fr 18px 1fr 18px 1fr;">
-            <div class="st dark"><b>LQR</b><span>C files</span></div>
-            <div class="ar">→</div>
-            <div class="st"><b>Low-level PID</b><span>per servo</span></div>
-            <div class="ar">→</div>
-            <div class="st"><b>Servos</b></div>
-            <div class="ar">→</div>
-            <div class="st"><b>Canards</b></div>
-            <div class="ar">→</div>
-            <div class="st"><b>Output</b><span>rocket attitude</span></div>
-          </div>
-          <p class="fb">Two feedback loops: a servo encoder feeds back to the low-level PID, and a state estimator feeds the rocket's state back to the LQR.</p>
-          <p class="fb"><strong>Why cascade?</strong> It is standard in controls, it breaks a hard problem into two easier ones, and it gives more control over each piece.</p>
-        </div>
-      </div>
-      <div class="subsub">
-        <h4>2. Gain Schedule</h4>
-        <p>
-          The canards get stronger as the rocket speeds up, so one set of gains is not enough. We design one LQR controller at each
-          of seven speeds. The flight computer switches between them, turning on at 30 m/s, just after the launch rail.
+        <h4>2.1 The C Files</h4>
+        <p>The controller is two files that run on the flight computer every loop:</p>
+        <ul class="plain">
+          <li><strong>controller.h</strong> holds the constants (on above 30 m/s, ±60° canard limit), the gain table for all seven speeds, and the rocket state and output structures.</li>
+          <li><strong>controller.c</strong> holds the logic: below 30 m/s the canards stay at zero; above it, the controller picks the gain set for the current speed and computes the canard angles.</li>
+        </ul>
+        <div class="code">void controller_update(const State *x, float v, Output *out) {
+    if (!controller_active(v)) {     // below 30 m/s: canards at 0
+        controller_init(out);
+        return;
+    }
+    pick_gain(v);                    // gain set for this speed band
+    const float state[6] = {x->phi, x->theta, x->psi, x->p, x->q, x->r};
+    for (int j = 0; j < 4; j++) {    // each canard
+        out->u[j] = 0.0f;
+        for (int k = 0; k < 6; k++)
+            out->u[j] -= K[j][k] * state[k];   // u = -K x
+    }
+    out->active = true;
+}</div>
+        <p style="margin-top:14px;">
+          <strong>Gain schedule.</strong> The canards get stronger as the rocket speeds up, so the gains shrink with speed. Each gain set
+          covers a speed band: 30–45 m/s uses the 30 m/s set, 45–60 m/s the 45 m/s set, and so on.
         </p>
         <table>
           <tr><th>Speed (m/s)</th><th>30</th><th>45</th><th>60</th><th>75</th><th>90</th><th>105</th><th>120</th></tr>
@@ -254,60 +294,64 @@ K, _, _ = control.dlqr(sysd.A, sysd.B, Q, R)</div>
           <tr><td>Roll-rate gain</td><td>−0.55</td><td>−0.30</td><td>−0.18</td><td>−0.12</td><td>−0.08</td><td>−0.06</td><td>−0.04</td></tr>
           <tr><td>Pitch/yaw-rate gain</td><td>−0.78</td><td>−0.68</td><td>−0.64</td><td>−0.61</td><td>−0.58</td><td>−0.54</td><td>−0.51</td></tr>
         </table>
-        <p><span class="figlabel">Table 1.</span> Gains at each speed. The gains shrink as the canards get stronger.</p>
+        <p><span class="figlabel">Table 1.</span> The latest gains from the generator, for the 2.5 in² canards.</p>
       </div>
+
       <div class="subsub">
-        <h4>3. Our Setup</h4>
-        <div class="hl">
-          <div class="states four">
-            <div class="st"><b>Read Me</b><span>describes the full pipeline</span></div>
-            <div class="ar">→</div>
-            <div class="st"><b>Controller generator</b><span>Python; gives you the gains</span></div>
-            <div class="ar">→</div>
-            <div class="st dark"><b>LQR controller</b><span>the C file flashed on the flight computer</span></div>
-            <div class="ar">→</div>
-            <div class="st"><b>Simulation</b><span>Simulink test bench</span></div>
-          </div>
-        </div>
+        <h4>2.2 Low-Level PIDs</h4>
+        <p><em>Work in progress.</em> Each servo will get its own PID loop that uses the encoder to hold the angle the LQR asks for.</p>
+      </div>
+
+      <div class="subsub">
+        <h4>2.3 Testing &amp; Refinement (Later Work)</h4>
+        <ul class="plain">
+          <li>Measure the delays in the loop: sensor reading, computation and servo response.</li>
+          <li>Characterize the servos and sensors as transfer functions, from bench tests.</li>
+          <li>Put those into the simulation so it matches the real hardware.</li>
+        </ul>
       </div>
     </div>
 
     <div class="subsec">
-      <h3>4. Simulation &amp; Testing</h3>
-      <p>
-        A Simulink model flies the full nonlinear rocket through gusty wind (a Dryden turbulence model), with the gain schedule
-        and a ±60° servo limit in the loop. The C controller was also tested on a laptop first: it switched gains at the right
-        speeds, turned off below 30 m/s, and turned the canards the right way.
-      </p>
-    </div>
-  </section>
-
-  <section>
-    <h2>Remaining Work</h2>
-    <div class="subsec">
-      <h3>1. Model &amp; Simulation Refinements</h3>
+      <h3>3. Simulation</h3>
+      <div class="figs one">
+        <figure>
+          <img src="images/rk_simulink.png" alt="Simulink model of the closed-loop rocket">
+          <figcaption><span class="figlabel">Figure 10.</span> Our Simulink setup.</figcaption>
+        </figure>
+      </div>
       <ul class="plain">
-        <li>Re-run the simulation with the bigger canards and a steady crosswind.</li>
-        <li>Add servo lag, sensor noise and the real attitude filter.</li>
-        <li>Pick the final motor and flight-computer loop rate, then rebuild the gains.</li>
-        <li>Check each servo's direction on the bench, then fly once with the canards locked to test the model.</li>
+        <li><strong>Flight profile:</strong> lookup tables play back the rocket's speed and altitude from OpenRocket.</li>
+        <li><strong>Wind:</strong> a Dryden turbulence model, plus a steady crosswind, switched on at 0.3 s.</li>
+        <li><strong>LQR controller:</strong> the same gain schedule as the C files.</li>
+        <li><strong>Servo limits:</strong> canards clamped to ±60°. Servo lag and speed limits: <em>To Be Characterized.</em></li>
+        <li><strong>Non-linear rocket dynamics:</strong> the full rotation equations from Youds, with the coefficients changing smoothly with speed.</li>
+        <li><strong>Three-axis gyroscope:</strong> currently ideal. Noise and bias: <em>To Be Characterized.</em></li>
+        <li><strong>Attitude filter:</strong> currently a pass-through. The flight computer's real filter: <em>To Be Characterized.</em></li>
+        <li><strong>Sample time:</strong> the controller runs at 100 Hz, a placeholder until the flight computer's loop rate is set.</li>
       </ul>
     </div>
+
     <div class="subsec">
-      <h3>2. CAD Redesign</h3>
+      <h3>4. Results &amp; Future Work</h3>
+      <div class="figs one">
+        <figure class="small">
+          <img src="images/rk_sim_states.png" alt="Simulated roll, pitch and yaw angles and rates with crosswind">
+          <figcaption><span class="figlabel">Figure 11.</span> Simulated flight with the first, smaller canards, in turbulence plus a steady 9 m/s crosswind.</figcaption>
+        </figure>
+      </div>
       <p>
-        We checked how far the canards must turn to hold the rocket upright in a steady 2 m/s crosswind. The first 1 in² canards
-        would have to turn far past the point where they stall (about 15–20°). So we grew them to 2.5 in² in OpenRocket, and the
-        CAD now needs to follow.
+        Roll stayed within 0.4° and yaw within about 1°. But in the pitch plane, where the 9 m/s crosswind pushed, the rocket kept
+        tilting, to about 18° by the end of the controlled flight. The canards did not have enough force to fight the wind. This is
+        how we found the canards were too small, and why we grew them to 2.5 times the area.
       </p>
-      <table>
-        <tr><th>Speed</th><th>Turn needed: 1 in² canards</th><th>Turn needed: 2.5 in² canards</th></tr>
-        <tr><td>30 m/s</td><td>54°</td><td>23°</td></tr>
-        <tr><td>60 m/s</td><td>27°</td><td>11°</td></tr>
-        <tr><td>90 m/s</td><td>18°</td><td>8°</td></tr>
-        <tr><td>120 m/s</td><td>13°</td><td>6°</td></tr>
-      </table>
-      <p><span class="figlabel">Table 2.</span> Canard turn needed in a 2 m/s crosswind.</p>
+      <ul class="plain">
+        <li>Re-run the simulation with the bigger canards.</li>
+        <li>Redesign the canard CAD for the bigger canards, and check the servos can still turn them.</li>
+        <li>Characterize the servos, gyroscope and filter, and add them to the simulation.</li>
+        <li>Pick the final motor and loop rate, then rebuild the gains.</li>
+        <li>Check each servo's direction on the bench, then fly once with the canards locked to test the model.</li>
+      </ul>
     </div>
   </section>
 

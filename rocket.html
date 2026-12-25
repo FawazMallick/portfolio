@@ -29,235 +29,224 @@
   </div>
 
   <section>
-    <h2>The problem: the long-term goal is to reach space.</h2>
+    <h2>Problem</h2>
     <p>
       Our club's Spaceshot Initiative is a six-year plan to fly a rocket to space. Year 1 has two projects: a two-stage rocket,
-      and Barracuda, which tests active stability: keeping a rocket pointed straight up. Barracuda is the first step toward
-      the control a space shot will need.
+      and Barracuda, which tests active stability.
     </p>
     <p>
-      Why it matters: a rocket that stays vertical goes higher and flies the same way every time. A rocket that drifts loses
-      height and lands farther away, which is less safe.
+      Active stability keeps the rocket pointed straight up. A rocket that stays vertical goes higher and flies the same way
+      every time. A rocket that drifts with the wind loses height and lands farther away. Reaching space needs both pieces.
+    </p>
+  </section>
+
+  <section>
+    <h2>Canards</h2>
+    <div class="subsec">
+      <h3>1. How Active Stability Works</h3>
+      <p>
+        Canards are small fins near the nose that turn mid-flight. Turning a canard changes the air flow and makes a small force.
+        Because the canards sit far from the centre of gravity, that small force turns the rocket. The flight computer reads the
+        gyroscope and tells the servos how far to turn each canard.
+      </p>
+      <div class="figs two tight-img">
+        <figure><img src="images/rk_canards_render.png" alt="Rocket with deflected canards"></figure>
+        <figure><img src="images/rk_axes.png" alt="Roll, pitch and yaw axes of a rocket"></figure>
+      </div>
+      <p style="margin-top:8px;"><span class="figlabel">Figure 1.</span> Canards near the nose, and the three ways a rocket rotates: roll, pitch and yaw.</p>
+    </div>
+    <div class="subsec">
+      <h3>2. Four Canards Control Roll, Pitch and Yaw</h3>
+      <p>
+        One opposite pair of canards tilts the nose in pitch, the other pair in yaw. Turning all four together rolls the rocket.
+        So four canards can hold the rocket upright in any direction the wind pushes it.
+      </p>
+      <div class="figs one">
+        <figure>
+          <img src="images/slides/r_youds.png" alt="Longitudinal and cross-sectional canard diagrams">
+          <figcaption><span class="figlabel">Figure 2.</span> Canard forces, side view and cross-section (Youds, 2023).</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="subsec">
+      <h3>3. The Fin Can</h3>
+      <p>
+        Canards leave swirling air behind them. When it hits the tail fins, it pushes the rocket the other way and cancels the
+        canards. Our fix is a fin can: the tail fins spin freely on bearings, so the swirling air spins the tail instead of the rocket.
+      </p>
+      <div class="figs one">
+        <figure class="narrow">
+          <img src="images/rk_vortex.png" alt="Canard vortices hitting the tail fins">
+          <figcaption><span class="figlabel">Figure 3.</span> Canard swirl acting on the tail fins.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Design</h2>
+    <div class="subsec">
+      <h3>1. Full Rocket</h3>
+      <p>A 4 in wide, roughly 1.85 m rocket. From nose to tail: canard bay, Pelican bay, spin can.</p>
+      <div class="figs one"><figure>
+        <img src="images/slides/r_cad_full.png" alt="Full rocket CAD">
+        <figcaption><span class="figlabel">Figure 4.</span> Full CAD.</figcaption>
+      </figure></div>
+    </div>
+    <div class="subsec">
+      <h3>2. Canard Bay</h3>
+      <p>Four servos, one per canard, sit inside the airframe.</p>
+      <div class="figs one"><figure>
+        <img src="images/slides/r_cad_bay.png" alt="Canard bay">
+        <figcaption><span class="figlabel">Figure 5.</span> Canard bay.</figcaption>
+      </figure></div>
+    </div>
+    <div class="subsec">
+      <h3>3. Canard Mounting</h3>
+      <p>Each canard sits on a round plate that its servo turns.</p>
+      <div class="figs stack">
+        <figure>
+          <img src="images/slides/r_cad_finmount.png" alt="Fin mounting ring">
+          <figcaption><span class="figlabel">Figure 6.</span> Fin mounting.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/slides/r_cad_plate.png" alt="Fin mounting plate">
+          <figcaption><span class="figlabel">Figure 7.</span> Fin mounting plate.</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="subsec">
+      <h3>4. Canard Bay Sled</h3>
+      <p>Holds the electronics inside the canard bay.</p>
+      <div class="figs one"><figure>
+        <img src="images/slides/r_cad_sled.png" alt="Canard bay sled">
+        <figcaption><span class="figlabel">Figure 8.</span> Canard bay sled.</figcaption>
+      </figure></div>
+    </div>
+    <div class="subsec">
+      <h3>5. Pelican Bay</h3>
+      <div class="figs one"><figure>
+        <img src="images/slides/r_cad_pelican.png" alt="Pelican bay">
+        <figcaption><span class="figlabel">Figure 9.</span> Pelican bay.</figcaption>
+      </figure></div>
+    </div>
+    <div class="subsec">
+      <h3>6. Spin Can</h3>
+      <p>The tail fins turn on bearings around the motor tube, below the main airframe.</p>
+      <div class="figs one"><figure>
+        <img src="images/slides/r_cad_spin.png" alt="Spin can">
+        <figcaption><span class="figlabel">Figure 10.</span> Spin can.</figcaption>
+      </figure></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Controller Design &amp; Development</h2>
+    <p>
+      I chose LQR for this problem. Both PID and LQR apply a gain to an error to get an input, and PIDs are simpler. But LQRs are
+      designed for systems with many inputs and outputs, like four canards controlling six states. They are inherently robust and
+      forgiving, easier to tune, and they build on a mathematical model of the rocket.
     </p>
     <div class="figs one">
       <figure>
-        <img src="images/rocket_cad.png" alt="CAD model of the Barracuda rocket">
-        <figcaption><span class="figlabel">Figure 1.</span> Barracuda: a 4 in wide, roughly 1.85 m tall rocket with steerable canards near the nose.</figcaption>
+        <img src="images/slides/r_lqr_why.png" alt="LQR vs PID">
+        <figcaption><span class="figlabel">Figure 11.</span> Why LQR over PID.</figcaption>
       </figure>
+    </div>
+
+    <div class="subsec">
+      <h3>1. Rocket Modelling</h3>
+      <p>
+        The model follows Youds (2023). It links the four canard angles to the rocket's three angles and three spin rates.
+        The numbers in it come from our OpenRocket flight simulation, run through Youds' equations, so we get a model for every
+        moment of the flight.
+      </p>
+      <div class="figs stack">
+        <figure>
+          <img src="images/slides/r_model.png" alt="State-space equation of the rocket">
+          <figcaption><span class="figlabel">Figure 12.</span> The state-space model.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/slides/r_params.png" alt="A and B matrix parameters">
+          <figcaption><span class="figlabel">Figure 13.</span> What the A and B matrices hold: the rocket's own motion, and the canards' effect.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/slides/r_openrocket.png" alt="OpenRocket exports to Youds equations to model parameters">
+          <figcaption><span class="figlabel">Figure 14.</span> From OpenRocket data to model parameters.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="subsec">
+      <h3>2. LQR Design</h3>
+      <p>
+        LQR picks the gains that keep a cost as small as possible. Q sets how much each state error costs; R sets how much canard
+        movement costs. Our Q almost ignores the roll angle and works on everything else. R is set by the servos' 60° travel limit.
+      </p>
+      <div class="figs one">
+        <figure>
+          <img src="images/slides/r_lqr_opt.png" alt="LQR cost function, explanation and Python">
+          <figcaption><span class="figlabel">Figure 15.</span> Solving the LQR optimization problem.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="subsec">
+      <h3>3. Controller Code &amp; Gain Schedule</h3>
+      <p>
+        The canards get stronger as the rocket speeds up, so one set of gains is not enough. A Python script builds the model and
+        an LQR controller at seven speeds, from 30 to 120 m/s. The C controller on the flight computer switches between them as
+        the rocket speeds up and slows down. It turns on at 30 m/s, just after the launch rail, for about 6.5 s of controlled flight.
+      </p>
+      <div class="figs stack">
+        <figure>
+          <img src="images/slides/r_cascade.png" alt="Cascaded control loop">
+          <figcaption><span class="figlabel">Figure 16.</span> Cascaded control: the LQR handles the rocket, a lower loop handles each servo.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/slides/r_setup.png" alt="Controller files and organization">
+          <figcaption><span class="figlabel">Figure 17.</span> Our setup: read-me, controller generator, C controller and simulation.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="subsec">
+      <h3>4. Simulation &amp; Testing</h3>
+      <p>
+        A Simulink model flies the full nonlinear rocket through gusty wind (a Dryden turbulence model), with the gain schedule
+        and a ±60° servo limit in the loop. The C controller was also tested on a laptop first: it switched gains at the right
+        speeds, turned off below 30 m/s, and turned the canards the right way.
+      </p>
     </div>
   </section>
 
   <section>
-    <h2>Canards: small steerable fins that keep the rocket upright.</h2>
-    <div class="figs two tight-img">
-      <figure>
-        <img src="images/rk_canards_render.png" alt="Rocket with deflected canards">
-        <figcaption><strong>Canards</strong> sit near the nose and turn mid-flight.</figcaption>
-      </figure>
-      <figure>
-        <img src="images/rk_axes.png" alt="Roll, pitch and yaw axes of a rocket">
-        <figcaption><strong>Roll, pitch and yaw:</strong> the three ways a rocket can rotate.</figcaption>
-      </figure>
+    <h2>Remaining Work</h2>
+    <div class="subsec">
+      <h3>1. Model &amp; Simulation Refinements</h3>
+      <ul class="plain">
+        <li>Re-run the simulation with the bigger canards and a steady crosswind.</li>
+        <li>Add servo lag, sensor noise and the real attitude filter.</li>
+        <li>Pick the final motor and flight-computer loop rate, then rebuild the gains.</li>
+        <li>Check each servo's direction on the bench, then fly once with the canards locked to test the model.</li>
+      </ul>
     </div>
-    <p style="margin-top:8px;"><span class="figlabel">Figure 2.</span> When a canard turns, it changes the air flow and creates a small force. Because the canards sit far from the centre of gravity, a small force makes a useful turning moment.</p>
-    <p>
-      Wind pushes a normal rocket off vertical. Our flight computer reads the gyroscope, decides how far to turn each canard,
-      and sends that to the servos. With four canards, we can control all three rotations:
-    </p>
-    <div class="figs two tight-img">
-      <figure>
-        <img src="images/rocket_pitch_canards.png" alt="Pitch and yaw canard configuration">
-        <figcaption><strong>Pitch and yaw:</strong> turning one opposite pair tilts the nose one way. The other pair handles the other direction.</figcaption>
-      </figure>
-      <figure>
-        <img src="images/rocket_roll_canards.png" alt="Roll canard configuration">
-        <figcaption><strong>Roll:</strong> turning all four together spins the rocket about its long axis.</figcaption>
-      </figure>
+    <div class="subsec">
+      <h3>2. CAD Redesign</h3>
+      <p>
+        We checked how far the canards must turn to hold the rocket upright in a steady 2 m/s crosswind. The first 1 in² canards
+        would have to turn far past the point where they stall (about 15–20°). So we grew them to 2.5 in² in OpenRocket, and the
+        CAD now needs to follow.
+      </p>
+      <table>
+        <tr><th>Speed</th><th>Turn needed: 1 in² canards</th><th>Turn needed: 2.5 in² canards</th></tr>
+        <tr><td>30 m/s</td><td>54°</td><td>23°</td></tr>
+        <tr><td>60 m/s</td><td>27°</td><td>11°</td></tr>
+        <tr><td>90 m/s</td><td>18°</td><td>8°</td></tr>
+        <tr><td>120 m/s</td><td>13°</td><td>6°</td></tr>
+      </table>
+      <p><span class="figlabel">Table 1.</span> Canard turn needed in a 2 m/s crosswind.</p>
     </div>
-    <p style="margin-top:8px;"><span class="figlabel">Figure 3.</span> How four canards control roll, pitch and yaw (diagrams from Youds, 2023).</p>
-
-    <h3>The fin can: stopping the tail from undoing the canards</h3>
-    <div class="figs two" style="align-items:center;">
-      <figure>
-        <img src="images/rk_vortex.png" alt="Canard vortices hitting the tail fins">
-        <figcaption><span class="figlabel">Figure 4.</span> Canards leave swirling air behind them. When it hits the tail fins, it pushes the rocket the opposite way and cancels the canards.</figcaption>
-      </figure>
-      <div>
-        <p>
-          Our fix is a <strong>spin can</strong>: the tail fins sit on ball bearings, so they can spin freely around the rocket.
-          The swirling air spins the tail instead of the rocket, so the canards keep their effect.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Design: the rocket, part by part.</h2>
-    <div class="figs two" style="align-items:center;">
-      <figure>
-        <img src="images/rk_cad_side2.png" alt="Side view of the full rocket CAD">
-        <figcaption><span class="figlabel">Figure 5.</span> The full rocket. From nose to tail: nose cone, canard bay, Pelican bay, main airframe, spin can.</figcaption>
-      </figure>
-      <figure>
-        <img src="images/rocket_openrocket.png" alt="OpenRocket flight simulation">
-        <figcaption><span class="figlabel">Figure 6.</span> OpenRocket flight simulation of the rocket, used to size it and to build the controller.</figcaption>
-      </figure>
-    </div>
-    <div class="figs three tight-img">
-      <figure><img src="images/rk_bay_a.png" alt="Canard bay"></figure>
-      <figure><img src="images/rk_bay_b.png" alt="Canard bay with servos"></figure>
-      <figure><img src="images/rk_bay_c.png" alt="Canard bay top view"></figure>
-    </div>
-    <p style="margin-top:8px;"><span class="figlabel">Figure 7.</span> The canard bay. Four servos, one per canard, sit inside the airframe.</p>
-    <div class="figs three tight-img">
-      <figure><img src="images/rk_finmount_b.png" alt="Canard fin mounting ring"></figure>
-      <figure><img src="images/rk_plate_c.png" alt="Canard fin on its mounting plate"></figure>
-      <figure><img src="images/rk_plate_a.png" alt="Canard fin mounting plate"></figure>
-    </div>
-    <p style="margin-top:8px;"><span class="figlabel">Figure 8.</span> Canard mounting. Each canard sits on a round plate that the servo turns.</p>
-    <div class="figs two tight-img">
-      <figure><img src="images/rk_sled_a.png" alt="Canard bay sled with electronics"></figure>
-      <figure><img src="images/rk_pelican_a.png" alt="Pelican bay"></figure>
-    </div>
-    <p style="margin-top:8px;"><span class="figlabel">Figure 9.</span> Left: the sled that holds the electronics. Right: the Pelican bay.</p>
-    <div class="figs three tight-img">
-      <figure><img src="images/rk_spin_c.png" alt="Spin can"></figure>
-      <figure><img src="images/rk_spin_a.png" alt="Spin can connection to the main airframe"></figure>
-      <figure><img src="images/rk_spin_b.png" alt="Spin can cutaway"></figure>
-    </div>
-    <p style="margin-top:8px;"><span class="figlabel">Figure 10.</span> The spin can. The tail fins turn on bearings around the motor tube.</p>
-  </section>
-
-  <section>
-    <h2>Controller design and development.</h2>
-    <p>
-      I chose an <strong>LQR</strong> controller for this problem. Both PID and LQR apply a gain to an error to get an input, and PIDs
-      are simpler. But here, four canards control six states at once, and LQR is built for that kind of
-      many-input, many-output system. It is robust and forgiving, it is easier to tune, and it builds on a model of the rocket.
-    </p>
-
-    <h3 class="sub">1. Rocket modelling</h3>
-    <p>
-      The model follows Youds (2023). It is a set of equations that says how the canard angles change the rocket's rotation.
-    </p>
-    <div class="figs one">
-      <figure>
-        <img src="images/rk_statespace.png" alt="State-space equation of the rocket">
-        <figcaption><span class="figlabel">Figure 11.</span> The rocket model. Left: how fast each angle and spin rate changes. The A matrix is how the rocket moves on its own. The B matrix is what the four canards (x₁, x₂, y₁, y₂) do.</figcaption>
-      </figure>
-    </div>
-    <div class="fig-block">
-      <div class="flow">
-        <div class="step"><b>OpenRocket</b><span>time, speed, air density, centre of gravity, mass, inertia</span></div>
-        <div class="arrow">→</div>
-        <div class="step"><b>Youds' equations</b><span>aerodynamics and mass of the rocket</span></div>
-        <div class="arrow">→</div>
-        <div class="step dark"><b>Model for the whole flight</b><span>A and B matrices at each speed</span></div>
-      </div>
-      <p style="margin-top:8px;"><span class="figlabel">Figure 12.</span> Where the numbers come from. OpenRocket gives the flight data, and Youds' equations turn it into the model.</p>
-    </div>
-
-    <h3 class="sub">2. LQR design</h3>
-    <div class="figs two" style="align-items:center;">
-      <figure>
-        <img src="images/rk_lqr_cost.png" alt="LQR cost function">
-        <figcaption><span class="figlabel">Figure 13.</span> LQR picks the gains that keep this cost as small as possible.</figcaption>
-      </figure>
-      <div>
-        <ul class="plain">
-          <li><strong>x</strong> is the rocket's state: its angles and spin rates.</li>
-          <li><strong>u</strong> is the input: the four canard angles.</li>
-          <li><strong>Q</strong> says how much we care about each state going wrong.</li>
-          <li><strong>R</strong> says how much we want to limit the canards.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="figs one">
-      <figure class="narrow">
-        <img src="images/rk_lqr_code.png" alt="LQR weights in Python">
-        <figcaption><span class="figlabel">Figure 14.</span> Our weights in Python. Q almost ignores the roll angle and works on everything else. R is set by the servos' 60° travel limit.</figcaption>
-      </figure>
-    </div>
-
-    <h3 class="sub">3. Controller code and gain schedule</h3>
-    <p>
-      The canards get stronger as the rocket speeds up, so one set of gains is not enough. We design one LQR controller at each
-      of seven speeds and switch between them during flight.
-    </p>
-    <div class="fig-block">
-      <div class="flow">
-        <div class="step"><b>OpenRocket flight</b><span>exported data</span></div>
-        <div class="arrow">→</div>
-        <div class="step"><b>Python generator</b><span>model + LQR at 7 speeds</span></div>
-        <div class="arrow">→</div>
-        <div class="step"><b>Gain table</b><span>30 to 120 m/s</span></div>
-        <div class="arrow">→</div>
-        <div class="step dark"><b>C controller</b><span>runs on the Kingfisher flight computer</span></div>
-      </div>
-      <p style="margin-top:8px;"><span class="figlabel">Figure 15.</span> From simulation to flight code. One script builds every gain, so a design change only means re-running it.</p>
-    </div>
-    <div class="metrics">
-      <div class="metric"><div class="num">7</div><div class="lbl">controllers, one per speed</div></div>
-      <div class="metric"><div class="num">30 m/s</div><div class="lbl">controller turns on, just after the launch rail</div></div>
-      <div class="metric"><div class="num">~6.5 s</div><div class="lbl">of controlled flight</div></div>
-    </div>
-    <div class="fig-block">
-      <div class="flow">
-        <div class="step dark"><b>LQR</b><span>picks canard angles</span></div>
-        <div class="arrow">→</div>
-        <div class="step"><b>Servo control</b><span>moves each servo</span></div>
-        <div class="arrow">→</div>
-        <div class="step"><b>Canards</b><span>turn into the air</span></div>
-        <div class="arrow">→</div>
-        <div class="step"><b>Rocket</b><span>rotates</span></div>
-        <div class="arrow">→</div>
-        <div class="step"><b>State estimator</b><span>gyro → angles and rates, back to the LQR</span></div>
-      </div>
-      <p style="margin-top:8px;"><span class="figlabel">Figure 16.</span> Cascaded control. The LQR handles the rocket; a lower loop handles each servo. Splitting one hard problem into two easier ones gives more control over each piece.</p>
-    </div>
-
-    <h3 class="sub">4. Simulation and testing</h3>
-    <div class="fig-block">
-      <div class="flow">
-        <div class="step"><b>Wind</b><span>Dryden turbulence model</span></div>
-        <div class="arrow">→</div>
-        <div class="step"><b>Rocket</b><span>full nonlinear rotation model</span></div>
-        <div class="arrow">→</div>
-        <div class="step"><b>Sensors</b><span>gyro and attitude filter</span></div>
-        <div class="arrow">→</div>
-        <div class="step dark"><b>LQR</b><span>gain schedule, ±60° servo limit</span></div>
-      </div>
-      <p style="margin-top:8px;"><span class="figlabel">Figure 17.</span> The Simulink test loop. The rocket flies through simulated gusty wind, and the controller tries to hold it vertical.</p>
-    </div>
-    <p>
-      The C controller was also tested on a laptop before going near the rocket. It switched gains at the right speeds, turned off
-      below 30 m/s, and turned the canards the right way.
-    </p>
-  </section>
-
-  <section>
-    <h2>Remaining work.</h2>
-    <h3>CAD redesign: the canards were too small</h3>
-    <p>
-      To hold the rocket vertical in a steady 2 m/s crosswind, the first 1 in² canards would have to turn much further than
-      they can before they stall (about 15–20°). We grew them to 2.5 in² in OpenRocket, and the CAD now needs to follow.
-    </p>
-    <table>
-      <tr><th>Speed</th><th>Turn needed: 1 in² canards</th><th>Turn needed: 2.5 in² canards</th></tr>
-      <tr><td>30 m/s</td><td>54°</td><td>23°</td></tr>
-      <tr><td>60 m/s</td><td>27°</td><td>11°</td></tr>
-      <tr><td>90 m/s</td><td>18°</td><td>8°</td></tr>
-      <tr><td>120 m/s</td><td>13°</td><td>6°</td></tr>
-    </table>
-    <p><span class="figlabel">Table 1.</span> How far each canard must turn to fight a 2 m/s crosswind. Bigger canards need far less.</p>
-    <h3>Model and simulation refinements</h3>
-    <ul class="plain">
-      <li>Re-run the simulation with the bigger canards and a steady crosswind.</li>
-      <li>Add servo lag, sensor noise and the real attitude filter to the simulation.</li>
-      <li>Pick the final motor and set the flight computer's loop rate, then rebuild the gains.</li>
-      <li>Load the new gains into the C controller and check each servo's direction on the bench.</li>
-      <li>Fly once with the canards locked, and compare the flight data to the model.</li>
-    </ul>
   </section>
 
   <section class="refs">

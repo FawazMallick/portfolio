@@ -120,3 +120,14 @@ footer a { color: var(--text); }
 .tight-img img { height: 260px; object-fit: contain; }
 h3.sub { font-size: 1.1rem; margin-top: 34px; }
 @media (max-width: 720px) { .ps, .cards2 { grid-template-columns: 1fr; } .ps .arrow { transform: rotate(90deg); justify-self: center; } }
+
+/* Numbered, indented subsections with consistent spacing */
+.subsec { margin: 0 0 0 28px; padding-top: 8px; }
+.subsec + .subsec { margin-top: 40px; }
+.subsec h3 { margin: 0 0 10px; font-size: 1.08rem; }
+.subsec .figs { margin-top: 14px; }
+section > .figs:first-child { margin-top: 0; }
+.figs.stack { grid-template-columns: 1fr; gap: 26px; }
+.video-block { margin: 6px 0 0; }
+.video-block video { width: 100%; display: block; border: 1px solid var(--border); border-radius: 6px; background: #000; }
+@media (max-width: 720px) { .subsec { margin-left: 12px; } }
